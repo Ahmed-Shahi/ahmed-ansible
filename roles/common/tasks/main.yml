@@ -1,0 +1,65 @@
+---
+- name: Install base packages (including Java 17 and Git)
+  ansible.builtin.apt:
+    name:
+      - apt-transport-https
+      - ca-certificates
+      - curl
+      - gnupg
+      - unzip
+      - git
+      - jq
+      - rsync
+      - openjdk-21-jre
+      - fontconfig
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Check if AWS CLI v2 is installed
+  ansible.builtin.stat:
+    path: /usr/local/bin/aws
+  register: aws_cli_bin
+
+- name: Download and install AWS CLI v2
+  when: not aws_cli_bin.stat.exists
+  block:
+    - name: Download AWS CLI v2 archive
+      ansible.builtin.get_url:
+        url: https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip
+        dest: /tmp/awscliv2.zip
+        mode: "0644"
+
+    - name: Extract AWS CLI v2 archive
+      ansible.builtin.unarchive:
+        src: /tmp/awscliv2.zip
+        dest: /tmp
+        remote_src: true
+
+    - name: Run AWS CLI v2 installer
+      ansible.builtin.command: /tmp/aws/install
+      args:
+        creates: /usr/local/bin/aws
+
+- name: Check installed Terraform version
+  ansible.builtin.command: terraform version -json
+  register: tf_check
+  changed_when: false
+  failed_when: false
+
+- name: Install Terraform binary
+  when: tf_check.rc != 0 or (terraform_version not in tf_check.stdout)
+  block:
+    - name: Download Terraform archive
+      ansible.builtin.get_url:
+        url: "https://releases.hashicorp.com/terraform/{{ terraform_version }}/terraform_{{ terraform_version }}_linux_amd64.zip"
+        dest: "/tmp/terraform_{{ terraform_version }}.zip"
+        mode: "0644"
+
+    - name: Unarchive Terraform to /usr/local/bin
+      ansible.builtin.unarchive:
+        src: "/tmp/terraform_{{ terraform_version }}.zip"
+        dest: /usr/local/bin
+        remote_src: true
+        mode: "0755"
+

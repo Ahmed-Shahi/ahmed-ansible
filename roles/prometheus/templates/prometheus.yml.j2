@@ -1,0 +1,39 @@
+global:
+  scrape_interval: {{ prometheus_scrape_interval }}
+  evaluation_interval: {{ prometheus_evaluation_interval }}
+
+rule_files:
+  - /etc/prometheus/alert_rules.yml
+
+scrape_configs:
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["127.0.0.1:{{ prometheus_port }}"]
+        labels:
+          role: "prometheus"
+
+  - job_name: "devops-ec2"
+    static_configs:
+      - targets: ["127.0.0.1:{{ node_exporter_port }}"]
+        labels:
+          instance_name: "devops-ec2"
+          env: "devops"
+
+{% if frontend_target_ip | length > 0 %}
+  - job_name: "frontend-ec2"
+    static_configs:
+      - targets: ["{{ frontend_target_ip }}:{{ node_exporter_port }}"]
+        labels:
+          instance_name: "frontend-ec2"
+          env: "dev"
+{% endif %}
+
+{% if backend_target_ip | length > 0 %}
+  - job_name: "backend-ec2"
+    static_configs:
+      - targets: ["{{ backend_target_ip }}:{{ node_exporter_port }}"]
+        labels:
+          instance_name: "backend-ec2"
+          env: "dev"
+{% endif %}
+

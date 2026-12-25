@@ -1,0 +1,12 @@
+# Copy to inventory/hosts.ini and fill in real public/private IPs (do NOT commit hosts.ini or .pem)
+
+[devops]
+devops-ec2 ansible_host=REPLACE_WITH_DEVOPS_EC2_PUBLIC_IP ansible_user=ubuntu ansible_ssh_private_key_file=~/.ssh/ahmed-devops-key.pem
+
+[app_servers]
+frontend-ec2 ansible_host=REPLACE_WITH_FRONTEND_EC2_IP ansible_user=ubuntu ansible_ssh_private_key_file=~/.ssh/ahmed-devops-key.pem
+backend-ec2 ansible_host=REPLACE_WITH_BACKEND_EC2_IP ansible_user=ubuntu ansible_ssh_private_key_file=~/.ssh/ahmed-devops-key.pem
+
+[monitored:children]
+devops
+app_servers

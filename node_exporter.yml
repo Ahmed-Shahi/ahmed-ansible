@@ -1,0 +1,8 @@
+---
+# D3 / D5 — Install node_exporter on frontend and backend EC2 instances
+- name: Install node_exporter on App Servers
+  hosts: app_servers
+  become: true
+  roles:
+    - node_exporter
+

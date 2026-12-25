@@ -1,0 +1,80 @@
+---
+- name: Create keyrings directory
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    mode: "0755"
+
+- name: Download Jenkins GPG key
+  ansible.builtin.get_url:
+    url: https://pkg.jenkins.io/debian-stable/jenkins.io-2026.key
+    dest: /etc/apt/keyrings/jenkins-keyring.asc
+    mode: "0644"
+    force: true
+
+- name: Add Jenkins apt repository
+  ansible.builtin.deb822_repository:
+    name: jenkins
+    types: [deb]
+    uris: https://pkg.jenkins.io/debian-stable
+    suites: binary/
+    signed_by: /etc/apt/keyrings/jenkins-keyring.asc
+    state: present
+
+- name: Install Jenkins
+  ansible.builtin.apt:
+    name: jenkins
+    state: present
+    update_cache: true
+
+- name: Ensure Jenkins service is enabled and started
+  ansible.builtin.systemd:
+    name: jenkins
+    state: started
+    enabled: true
+
+- name: Install Node.js 22 LTS on Jenkins controller for frontend/backend builds
+  ansible.builtin.shell: |
+    curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
+    apt-get install -y nodejs
+  args:
+    creates: /usr/bin/node
+
+- name: Check already installed Jenkins plugins
+  ansible.builtin.command: ls /var/lib/jenkins/plugins
+  register: installed_plugins
+  changed_when: false
+  failed_when: false
+
+- name: Download Jenkins Plugin Manager JAR
+  ansible.builtin.get_url:
+    url: https://github.com/jenkinsci/plugin-installation-manager-tool/releases/download/2.13.2/jenkins-plugin-manager-2.13.2.jar
+    dest: /usr/local/bin/jenkins-plugin-manager.jar
+    mode: "0644"
+
+- name: Install required Jenkins plugins
+  ansible.builtin.command: >
+    java -jar /usr/local/bin/jenkins-plugin-manager.jar
+    --war /usr/share/java/jenkins.war
+    --plugin-download-directory /var/lib/jenkins/plugins
+    --plugins git workflow-aggregator credentials-binding ssh-agent aws-credentials pipeline-stage-view
+  register: plugin_install
+  when: >
+    'git' not in installed_plugins.stdout_lines or
+    'workflow-aggregator' not in installed_plugins.stdout_lines or
+    'credentials-binding' not in installed_plugins.stdout_lines or
+    'ssh-agent' not in installed_plugins.stdout_lines or
+    'aws-credentials' not in installed_plugins.stdout_lines or
+    'pipeline-stage-view' not in installed_plugins.stdout_lines
+  notify: Restart Jenkins
+
+- name: Ensure Jenkins owns plugin files
+  ansible.builtin.file:
+    path: /var/lib/jenkins/plugins
+    state: directory
+    owner: jenkins
+    group: jenkins
+    recurse: true
+  when: plugin_install.changed
+  notify: Restart Jenkins
+

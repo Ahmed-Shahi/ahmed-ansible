@@ -1,0 +1,21 @@
+groups:
+  - name: instance_alerts
+    rules:
+      - alert: InstanceDown
+        expr: up == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Instance {{ '{{ $labels.instance }}' }} is DOWN"
+          description: "Target {{ '{{ $labels.job }}' }} ({{ '{{ $labels.instance }}' }}) has been unreachable for more than 30 seconds."
+
+      - alert: HighCPUUsage
+        expr: 100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 80
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU usage on {{ '{{ $labels.instance }}' }}"
+          description: "CPU usage is above 80% for 5 minutes."
+

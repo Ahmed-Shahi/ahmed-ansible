@@ -1,0 +1,7 @@
+*.retry
+*.pem
+inventory/hosts.ini
+group_vars/vault.yml
+.vault_pass
+.env
+

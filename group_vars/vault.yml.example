@@ -1,0 +1,8 @@
+# Copy to group_vars/vault.yml and encrypt with:
+#   ansible-vault encrypt group_vars/vault.yml
+# Run playbook with:
+#   ansible-playbook site.yml -e @group_vars/vault.yml --ask-vault-pass
+
+grafana_admin_user: "admin"
+grafana_admin_password: "CHANGE_ME_STRONG_PASSWORD"
+

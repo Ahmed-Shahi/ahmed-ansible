@@ -1,0 +1,19 @@
+# Non-secret configuration for DevOps tooling & monitoring
+# Secrets (grafana_admin_password, etc.) must live in Ansible Vault (group_vars/vault.yml) or --extra-vars.
+
+terraform_version: "1.10.5"
+prometheus_version: "2.54.1"
+node_exporter_version: "1.8.2"
+
+prometheus_port: 9090
+grafana_port: 3000
+jenkins_port: 8080
+node_exporter_port: 9100
+
+prometheus_scrape_interval: "15s"
+prometheus_evaluation_interval: "15s"
+
+# Override via inventory or --extra-vars once Terraform outputs are ready
+frontend_target_ip: ""
+backend_target_ip: ""
+

@@ -1,0 +1,12 @@
+---
+# D3 — Configure DevOps control EC2 (Jenkins, Prometheus, Grafana, node_exporter)
+- name: Configure DevOps EC2 Toolchain
+  hosts: devops
+  become: true
+  roles:
+    - common
+    - jenkins
+    - node_exporter
+    - prometheus
+    - grafana
+
